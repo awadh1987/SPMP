@@ -1,11 +1,12 @@
-<div align="center">
+# spareparts-ye
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Multi-tenant spare parts marketplace and ERP for auto/vehicle and industrial/generator/machinery parts, migrated to Node.js (Express + TypeScript) for AI Studio.
 
-  <h1>Built with AI Studio</h2>
+## Running
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+```bash
+npm install
+npm run dev
+```
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
-
-</div>
+The server listens on `http://0.0.0.0:3000` with pre-seeded demo tenants, warehouses, spare parts, fitments, cross-references, and sample orders stored in memory.
