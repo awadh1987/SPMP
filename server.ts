@@ -1,54 +1,46 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import cors from "cors";
 import express from "express";
-import type { NextFunction, Request, Response } from "express";
-import { HttpError } from "./src/media.ts";
-import { createApiRouter } from "./src/routes.ts";
-import { seedDemoData } from "./src/store.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.join(__dirname, "public");
-const STATIC_INDEX = path.join(PUBLIC_DIR, "index.html");
+const DIST_DIR = path.join(__dirname, "dist");
 
-seedDemoData();
+async function startServer() {
+  const app = express();
+  const PORT = Number(process.env.PORT || 3000);
+  const HOST = process.env.HOST || "0.0.0.0";
 
-const app = express();
-const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || "0.0.0.0";
+  app.use("/static", express.static(PUBLIC_DIR));
 
-app.use(
-  cors({
-    origin: true,
-    credentials: true,
-  })
-);
-app.use(express.json({ limit: "2mb" }));
-app.use(express.urlencoded({ extended: true }));
+  const isProd = process.env.NODE_ENV === "production" && fs.existsSync(path.join(DIST_DIR, "index.html"));
 
-app.use(createApiRouter());
-
-app.use("/static", express.static(PUBLIC_DIR));
-
-app.get("/", (_req, res) => {
-  res.sendFile(STATIC_INDEX);
-});
-
-app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  if (err instanceof HttpError) {
-    res.status(err.status).json({ detail: err.message });
-    return;
+  if (!isProd) {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true, hmr: false },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(express.static(DIST_DIR));
+    app.use((req, res, next) => {
+      if (req.method === "GET") {
+        res.sendFile(path.join(DIST_DIR, "index.html"));
+        return;
+      }
+      next();
+    });
   }
-  const multerErr = err as { code?: string; message?: string } | null;
-  if (multerErr?.code === "LIMIT_FILE_SIZE") {
-    res.status(400).json({ detail: "Image must be non-empty and at most 5 MB" });
-    return;
-  }
-  console.error("Unhandled error:", err);
-  res.status(500).json({ detail: "Internal server error" });
-});
 
-app.listen(PORT, HOST, () => {
-  console.log(`spareparts-ye server listening on http://${HOST}:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`SPMP preview server listening on http://${HOST}:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("Failed to start SPMP preview server:", err);
+  process.exit(1);
 });

@@ -1,4 +1,5 @@
 {
   "name": "spareparts-ye",
-  "description": "Imported from GitHub: awadh1987/spareparts-ye"
+  "description": "SPMP (Spare Parts Marketplace Platform / منصة قطع الغيار) — Multi-store spare parts marketplace, B2B store client portal, ERP workspace, and platform admin prototype.",
+  "requestFramePermissions": []
 }
